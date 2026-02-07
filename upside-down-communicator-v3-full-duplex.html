@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPSIDE DOWN COMMUNICATOR v3.0 - FULL DUPLEX</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --green-phosphor: #00ff00;
+            --dark-green: #003300;
+            --screen-bg: #0a0a0a;
+            --border-color: #004400;
+            --amber: #ffb000;
+            --red: #ff0000;
+            --cyan: #00ffff;
+        }
+
+        body {
+            background: #000;
+            font-family: 'VT323', monospace;
+            color: var(--green-phosphor);
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .crt-screen {
+            background: var(--screen-bg);
+            position: relative;
+        }
+
+        .crt-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            animation: scanlines 8s linear infinite;
+            z-index: 1000;
+        }
+
+        @keyframes scanlines {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100%; }
+        }
+
+        .screen-container {
+            width: 90vw;
+            max-width: 1000px;
+            min-height: 600px;
+            border: 8px solid #333;
+            box-shadow: 
+                inset 0 0 100px rgba(0, 255, 0, 0.1),
+                0 0 50px rgba(0, 255, 0, 0.3),
+                0 0 100px rgba(0, 255, 0, 0.2);
+            padding: 20px;
+            position: relative;
+        }
+
+        .terminal-text {
+            text-shadow: 
+                0 0 5px var(--green-phosphor),
+                0 0 10px var(--green-phosphor);
+        }
+
+        .flicker {
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.92; }
+        }
+
+        .header {
+            text-align: center;
+            font-size: 20px;
+            margin-bottom: 15px;
+            line-height: 1.3;
+            white-space: pre;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .mode-button {
+            background: #000;
+            border: 3px solid var(--green-phosphor);
+            color: var(--green-phosphor);
+            padding: 10px 30px;
+            font-family: 'VT323', monospace;
+            font-size: 22px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-button.active {
+            background: var(--green-phosphor);
+            color: #000;
+            box-shadow: 0 0 20px var(--green-phosphor);
+        }
+
+        .mode-button:hover:not(.active) {
+            box-shadow: 0 0 15px var(--green-phosphor);
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 16px;
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            background: rgba(0, 255, 0, 0.05);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .controls-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-label {
+            font-size: 16px;
+            margin-right: 5px;
+        }
+
+        .retro-select {
+            background: #000;
+            color: var(--green-phosphor);
+            border: 2px solid var(--green-phosphor);
+            padding: 5px 10px;
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .sanity-container {
+            margin-bottom: 20px;
+        }
+
+        .sanity-label {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .sanity-meter {
+            width: 100%;
+            height: 25px;
+            border: 3px solid var(--green-phosphor);
+            background: #000;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .meter-bar {
+            height: 100%;
+            background: var(--green-phosphor);
+            transition: width 0.5s linear;
+            box-shadow: 0 0 15px var(--green-phosphor);
+            position: relative;
+        }
+
+        .meter-bar.critical {
+            background: var(--red);
+            box-shadow: 0 0 15px var(--red);
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .section {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            background: rgba(0, 255, 0, 0.03);
+        }
+
+        .section-title {
+            font-size: 20px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 5px;
+            color: var(--cyan);
+            text-shadow: 0 0 10px var(--cyan);
+        }
+
+        .input-section {
+            margin-bottom: 15px;
+        }
+
+        .input-label {
+            font-size: 18px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 10px;
+            font-family: 'VT323', monospace;
+            font-size: 22px;
+            background: #000;
+            color: var(--green-phosphor);
+            border: 3px solid var(--green-phosphor);
+            text-transform: uppercase;
+            box-shadow: 
+                inset 0 0 10px rgba(0, 255, 0, 0.2),
+                0 0 10px rgba(0, 255, 0, 0.3);
+        }
+
+        .message-input:focus {
+            outline: none;
+            box-shadow: 
+                inset 0 0 15px rgba(0, 255, 0, 0.3),
+                0 0 20px var(--green-phosphor);
+        }
+
+        .code-display {
+            background: #000;
+            border: 3px solid var(--amber);
+            padding: 15px;
+            font-size: 28px;
+            text-align: center;
+            color: var(--amber);
+            text-shadow: 0 0 10px var(--amber);
+            letter-spacing: 8px;
+            font-weight: bold;
+            margin: 10px 0;
+            user-select: all;
+        }
+
+        .retro-button {
+            background: #222;
+            border: 4px solid var(--green-phosphor);
+            color: var(--green-phosphor);
+            padding: 12px 30px;
+            font-family: 'VT323', monospace;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 
+                5px 5px 0 #000,
+                inset 0 0 15px rgba(0, 255, 0, 0.2);
+            transition: all 0.1s;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .retro-button:hover:not(:disabled) {
+            box-shadow: 
+                5px 5px 0 #000,
+                inset 0 0 25px rgba(0, 255, 0, 0.4),
+                0 0 20px var(--green-phosphor);
+        }
+
+        .retro-button:active {
+            transform: translate(3px, 3px);
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .retro-button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .retro-button.danger {
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        .retro-button.primary {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        .signal-display {
+            padding: 15px;
+            border: 3px solid var(--green-phosphor);
+            background: rgba(0, 255, 0, 0.05);
+            min-height: 120px;
+            margin-top: 10px;
+        }
+
+        .signal-title {
+            font-size: 18px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .morse-display {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            min-height: 60px;
+        }
+
+        .morse-light {
+            width: 35px;
+            height: 35px;
+            border: 2px solid var(--green-phosphor);
+            background: #000;
+            box-shadow: inset 0 0 5px rgba(0, 255, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .morse-light.active {
+            background: var(--green-phosphor);
+            box-shadow: 
+                0 0 20px var(--green-phosphor),
+                0 0 40px var(--green-phosphor),
+                inset 0 0 10px rgba(255, 255, 255, 0.5);
+            transform: scale(1.1);
+        }
+
+        .morse-light.dash {
+            width: 70px;
+        }
+
+        .morse-light.space {
+            background: transparent;
+            border: none;
+            width: 15px;
+        }
+
+        .binary-display {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .binary-cell {
+            aspect-ratio: 1;
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            background: #000;
+        }
+
+        .binary-cell.one {
+            background: var(--green-phosphor);
+            color: #000;
+            font-weight: bold;
+            box-shadow: 0 0 10px var(--green-phosphor);
+        }
+
+        .color-display {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .color-block {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #333;
+        }
+
+        .morse-legend {
+            margin-top: 15px;
+            padding: 12px;
+            border-top: 2px solid var(--border-color);
+            font-size: 14px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 6px;
+        }
+
+        .decoder-section {
+            margin-top: 15px;
+        }
+
+        .decode-input {
+            width: 100%;
+            padding: 12px;
+            font-family: 'VT323', monospace;
+            font-size: 24px;
+            background: #000;
+            color: var(--cyan);
+            border: 3px solid var(--cyan);
+            text-transform: uppercase;
+            box-shadow: 
+                inset 0 0 10px rgba(0, 255, 255, 0.2),
+                0 0 10px rgba(0, 255, 255, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .decode-result {
+            padding: 15px;
+            background: #000;
+            border: 3px solid var(--green-phosphor);
+            font-size: 22px;
+            min-height: 60px;
+            color: var(--green-phosphor);
+            text-shadow: 0 0 10px var(--green-phosphor);
+        }
+
+        .decode-result.correct {
+            border-color: var(--green-phosphor);
+            background: rgba(0, 255, 0, 0.1);
+        }
+
+        .decode-result.incorrect {
+            border-color: var(--red);
+            background: rgba(255, 0, 0, 0.1);
+            color: var(--red);
+            text-shadow: 0 0 10px var(--red);
+        }
+
+        .history-section {
+            margin-top: 15px;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            background: rgba(0, 255, 0, 0.03);
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .history-title {
+            font-size: 18px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 5px;
+        }
+
+        .history-entry {
+            font-size: 16px;
+            padding: 3px 0;
+            line-height: 1.4;
+        }
+
+        .history-entry.corrupted {
+            color: var(--red);
+        }
+
+        .stats-panel {
+            margin-top: 15px;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            background: rgba(0, 255, 0, 0.03);
+            font-size: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 8px;
+        }
+
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 18px;
+            padding: 10px;
+            border-top: 2px solid var(--border-color);
+        }
+
+        .cursor-blink {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        .possessed {
+            animation: glitch 0.3s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(2px, -2px); }
+            60% { transform: translate(-2px, -2px); }
+            80% { transform: translate(2px, 2px); }
+            100% { transform: translate(0); }
+        }
+
+        .inverted {
+            filter: invert(1) hue-rotate(180deg);
+        }
+
+        .corruption-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 0, 0, 0.1);
+            pointer-events: none;
+            animation: corrupt 0.5s infinite;
+            z-index: 999;
+        }
+
+        @keyframes corrupt {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .warning-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #000;
+            border: 5px solid var(--red);
+            padding: 25px;
+            font-size: 28px;
+            text-align: center;
+            color: var(--red);
+            text-shadow: 0 0 10px var(--red);
+            z-index: 1001;
+            animation: pulse 0.5s infinite;
+        }
+
+        .hidden-recovery {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 5px;
+            height: 5px;
+            background: #001100;
+            cursor: pointer;
+            z-index: 1002;
+        }
+
+        .info-box {
+            background: rgba(0, 255, 255, 0.1);
+            border: 2px solid var(--cyan);
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 16px;
+            color: var(--cyan);
+            text-shadow: 0 0 5px var(--cyan);
+        }
+
+        @media (max-width: 600px) {
+            .screen-container {
+                width: 95vw;
+                padding: 12px;
+            }
+
+            .header {
+                font-size: 16px;
+            }
+
+            .retro-button {
+                font-size: 20px;
+                padding: 10px 20px;
+            }
+
+            .mode-button {
+                font-size: 18px;
+                padding: 8px 20px;
+            }
+
+            .legend-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Morse Code Mapping
+        const MORSE_CODE = {
+            'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.',
+            'G': '--.', 'H': '....', 'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..',
+            'M': '--', 'N': '-.', 'O': '---', 'P': '.--.', 'Q': '--.-', 'R': '.-.',
+            'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
+            'Y': '-.--', 'Z': '--..', '0': '-----', '1': '.----', '2': '..---',
+            '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...',
+            '8': '---..', '9': '----.', ' ': '/'
+        };
+
+        // Reverse morse mapping for decoding
+        const MORSE_DECODE = Object.fromEntries(
+            Object.entries(MORSE_CODE).map(([k, v]) => [v, k])
+        );
+
+        // Color mapping
+        const COLOR_MAP = {
+            'A': '#FF0000', 'B': '#00FF00', 'C': '#0000FF', 'D': '#FFFF00',
+            'E': '#FF00FF', 'F': '#00FFFF', 'G': '#FFA500', 'H': '#800080',
+            'I': '#FFC0CB', 'J': '#A52A2A', 'K': '#808080', 'L': '#FFFFFF',
+            'M': '#FFD700', 'N': '#C0C0C0', 'O': '#FF6347', 'P': '#4B0082',
+            'Q': '#ADFF2F', 'R': '#FF1493', 'S': '#00CED1', 'T': '#FF4500',
+            'U': '#DA70D6', 'V': '#7FFF00', 'W': '#DC143C', 'X': '#00FA9A',
+            'Y': '#1E90FF', 'Z': '#FFE4B5', ' ': '#000000'
+        };
+
+        // Audio
+        const playBeep = (duration = 100) => {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 600;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration / 1000);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + duration / 1000);
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+        };
+
+        // Encode functions
+        function encodeToMorse(text) {
+            return text.toUpperCase()
+                .split('')
+                .map(char => MORSE_CODE[char] || '')
+                .join(' ');
+        }
+
+        function encodeToBinary(text) {
+            return text.toUpperCase()
+                .split('')
+                .map(char => char.charCodeAt(0).toString(2).padStart(8, '0'))
+                .join('');
+        }
+
+        function encodeToColor(text) {
+            return text.toUpperCase()
+                .split('')
+                .map(char => COLOR_MAP[char] || '#000000');
+        }
+
+        // Decode functions
+        function decodeFromMorse(morse) {
+            return morse.split(' ')
+                .map(code => MORSE_DECODE[code] || '?')
+                .join('');
+        }
+
+        function decodeFromBinary(binary) {
+            const bytes = binary.match(/.{1,8}/g) || [];
+            return bytes.map(byte => String.fromCharCode(parseInt(byte, 2))).join('');
+        }
+
+        // Generate random code
+        function generateCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Difficulty settings
+        const DIFFICULTIES = {
+            easy: { sanityDrain: 3, possessionTime: 20, drainInterval: 3000 },
+            normal: { sanityDrain: 5, possessionTime: 30, drainInterval: 2000 },
+            hard: { sanityDrain: 10, possessionTime: 45, drainInterval: 1500 }
+        };
+
+        // Main App Component
+        function App() {
+            const [mode, setMode] = useState('transmitter'); // 'transmitter' or 'receiver'
+            const [message, setMessage] = useState('');
+            const [sanity, setSanity] = useState(100);
+            const [isPossessed, setIsPossessed] = useState(false);
+            const [transmitted, setTransmitted] = useState(false);
+            const [encoding, setEncoding] = useState('morse');
+            const [activeIndex, setActiveIndex] = useState(-1);
+            const [konamiKeys, setKonamiKeys] = useState([]);
+            const [showWarning, setShowWarning] = useState(false);
+            const [possessionTime, setPossessionTime] = useState(30);
+            const [difficulty, setDifficulty] = useState('normal');
+            const [soundEnabled, setSoundEnabled] = useState(true);
+            const [messageHistory, setMessageHistory] = useState([]);
+            const [stats, setStats] = useState({
+                transmitted: 0,
+                successful: 0,
+                corrupted: 0,
+                recoveries: 0,
+                decoded: 0,
+                decodeAttempts: 0
+            });
+
+            const [encodedData, setEncodedData] = useState('');
+            const [transmissionCode, setTransmissionCode] = useState('');
+            
+            // Receiver mode states
+            const [receivedCode, setReceivedCode] = useState('');
+            const [receivedMessage, setReceivedMessage] = useState('');
+            const [receivedEncoding, setReceivedEncoding] = useState('morse');
+            const [decodedInput, setDecodedInput] = useState('');
+            const [decodeResult, setDecodeResult] = useState(null);
+
+            const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 
+                               'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 
+                               'b', 'a'];
+
+            const diffSettings = DIFFICULTIES[difficulty];
+
+            // Sanity depletion
+            useEffect(() => {
+                if (isPossessed) return;
+
+                const interval = setInterval(() => {
+                    setSanity(prev => {
+                        const newValue = Math.max(0, prev - diffSettings.sanityDrain);
+                        if (newValue === 0) {
+                            triggerPossession();
+                        }
+                        return newValue;
+                    });
+                }, diffSettings.drainInterval);
+
+                return () => clearInterval(interval);
+            }, [isPossessed, difficulty]);
+
+            // Possession timer
+            useEffect(() => {
+                if (!isPossessed) return;
+
+                const interval = setInterval(() => {
+                    setPossessionTime(prev => {
+                        if (prev <= 1) {
+                            if (difficulty === 'easy') {
+                                recover();
+                            }
+                            return diffSettings.possessionTime;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+
+                return () => clearInterval(interval);
+            }, [isPossessed, difficulty]);
+
+            // Animation for morse code blinking
+            useEffect(() => {
+                if (!transmitted || !encodedData) return;
+                if (mode === 'receiver' && !receivedMessage) return;
+
+                const currentEncoding = mode === 'transmitter' ? encoding : receivedEncoding;
+                
+                if (currentEncoding === 'morse') {
+                    const symbols = encodedData.split(' ');
+                    let symbolIndex = 0;
+                    
+                    const blinkSymbol = () => {
+                        if (symbolIndex >= symbols.length) {
+                            symbolIndex = 0; // Loop
+                        }
+                        
+                        const symbol = symbols[symbolIndex];
+                        
+                        // Set active (light ON)
+                        setActiveIndex(symbolIndex);
+                        
+                        // Play sound for transmitter mode
+                        if (soundEnabled && mode === 'transmitter') {
+                            if (symbol === '.') playBeep(100);
+                            if (symbol === '-') playBeep(300);
+                        }
+                        
+                        // Duration based on symbol type
+                        const onDuration = symbol === '.' ? 200 : (symbol === '-' ? 600 : 100);
+                        
+                        // Turn OFF after duration
+                        setTimeout(() => {
+                            setActiveIndex(-1);
+                        }, onDuration);
+                        
+                        symbolIndex++;
+                    };
+                    
+                    // Initial blink
+                    blinkSymbol();
+                    
+                    // Continue blinking
+                    const interval = setInterval(blinkSymbol, isPossessed ? 300 : 1000);
+                    
+                    return () => clearInterval(interval);
+                } else {
+                    // For binary and color, use simple sequential animation
+                    const items = Array.isArray(encodedData) ? encodedData : encodedData.split('');
+                    let index = 0;
+
+                    const interval = setInterval(() => {
+                        if (index >= items.length) {
+                            index = 0; // Loop
+                        }
+                        setActiveIndex(index);
+                        index++;
+                    }, isPossessed ? 150 : 500);
+
+                    return () => clearInterval(interval);
+                }
+            }, [transmitted, encodedData, isPossessed, soundEnabled, encoding, receivedEncoding, mode, receivedMessage]);
+
+            // Konami Code
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    setKonamiKeys(prev => {
+                        const newKeys = [...prev.slice(-9), e.key];
+                        
+                        if (JSON.stringify(newKeys) === JSON.stringify(konamiCode)) {
+                            if (isPossessed) {
+                                recover();
+                            }
+                            return [];
+                        }
+                        
+                        return newKeys;
+                    });
+                };
+
+                window.addEventListener('keydown', handleKeyDown);
+                return () => window.removeEventListener('keydown', handleKeyDown);
+            }, [isPossessed]);
+
+            function triggerPossession() {
+                setIsPossessed(true);
+                setShowWarning(true);
+                setPossessionTime(diffSettings.possessionTime);
+                
+                if (transmitted && encodedData) {
+                    const scrambled = encodedData.split('').reverse().join('');
+                    setEncodedData(scrambled);
+                }
+
+                setTimeout(() => setShowWarning(false), 3000);
+            }
+
+            function recover() {
+                setIsPossessed(false);
+                setSanity(100);
+                setPossessionTime(diffSettings.possessionTime);
+                
+                if (transmitted && message) {
+                    encodeMessage(message, encoding);
+                }
+
+                setStats(prev => ({ ...prev, recoveries: prev.recoveries + 1 }));
+            }
+
+            function encodeMessage(text, encodingType) {
+                let encoded = '';
+                switch(encodingType) {
+                    case 'morse':
+                        encoded = encodeToMorse(text);
+                        break;
+                    case 'binary':
+                        encoded = encodeToBinary(text);
+                        break;
+                    case 'color':
+                        encoded = encodeToColor(text); // This returns an array
+                        break;
+                }
+                setEncodedData(encoded);
+            }
+
+            function handleTransmit() {
+                if (!message.trim()) return;
+                
+                const code = generateCode();
+                setTransmissionCode(code);
+                
+                encodeMessage(message, encoding);
+                setTransmitted(true);
+                setActiveIndex(-1);
+
+                const timestamp = new Date().toLocaleTimeString();
+                const newEntry = {
+                    time: timestamp,
+                    message: message,
+                    encoding: encoding,
+                    corrupted: isPossessed,
+                    code: code
+                };
+
+                setMessageHistory(prev => [newEntry, ...prev.slice(0, 9)]);
+                setStats(prev => ({
+                    ...prev,
+                    transmitted: prev.transmitted + 1,
+                    successful: isPossessed ? prev.successful : prev.successful + 1,
+                    corrupted: isPossessed ? prev.corrupted + 1 : prev.corrupted
+                }));
+            }
+
+            function handleReset() {
+                setMessage('');
+                setTransmitted(false);
+                setEncodedData('');
+                setActiveIndex(-1);
+                setTransmissionCode('');
+            }
+
+            function handleReceive() {
+                if (!receivedCode.trim()) return;
+                
+                // In real scenario, this would fetch from server/storage
+                // For demo, we'll generate a sample message
+                const sampleMessage = "HELP ME";
+                setReceivedMessage(sampleMessage);
+                
+                // Encode it based on selected encoding
+                let encoded = '';
+                switch(receivedEncoding) {
+                    case 'morse':
+                        encoded = encodeToMorse(sampleMessage);
+                        break;
+                    case 'binary':
+                        encoded = encodeToBinary(sampleMessage);
+                        break;
+                    case 'color':
+                        encoded = encodeToColor(sampleMessage); // Returns array
+                        break;
+                }
+                setEncodedData(encoded);
+                setDecodedInput('');
+                setDecodeResult(null);
+            }
+
+            function handleDecode() {
+                setStats(prev => ({ ...prev, decodeAttempts: prev.decodeAttempts + 1 }));
+                
+                if (decodedInput.toUpperCase() === receivedMessage.toUpperCase()) {
+                    setDecodeResult('correct');
+                    setStats(prev => ({ ...prev, decoded: prev.decoded + 1 }));
+                } else {
+                    setDecodeResult('incorrect');
+                }
+            }
+
+            function handleResetReceiver() {
+                setReceivedCode('');
+                setReceivedMessage('');
+                setEncodedData('');
+                setDecodedInput('');
+                setDecodeResult(null);
+            }
+
+            function handleModeSwitch(newMode) {
+                setMode(newMode);
+                handleReset();
+                handleResetReceiver();
+            }
+
+            function handleHiddenClick() {
+                if (isPossessed) {
+                    recover();
+                }
+            }
+
+            const containerClass = isPossessed ? 'screen-container crt-screen possessed' : 'screen-container crt-screen';
+            const bodyClass = isPossessed ? 'inverted' : '';
+
+            return (
+                <div className={bodyClass}>
+                    {isPossessed && <div className="corruption-overlay" />}
+                    {showWarning && (
+                        <div className="warning-message">
+                            ⚠ SYSTEM COMPROMISED ⚠<br/>
+                            MIND FLAYER DETECTED
+                        </div>
+                    )}
+
+                    <div className="hidden-recovery" onClick={handleHiddenClick} title="Recovery pixel" />
+
+                    <div className={containerClass}>
+                        <div className="header terminal-text flicker">
+╔═══════════════════════════════════════╗
+║  UPSIDE DOWN COMMUNICATOR v3.0       ║
+║  HAWKINS NATIONAL LABORATORY         ║
+║  FULL DUPLEX COMMUNICATION SYSTEM    ║
+╚═══════════════════════════════════════╝
+                        </div>
+
+                        <div className="mode-selector">
+                            <button 
+                                className={`mode-button ${mode === 'transmitter' ? 'active' : ''}`}
+                                onClick={() => handleModeSwitch('transmitter')}
+                            >
+                                📡 TRANSMITTER
+                            </button>
+                            <button 
+                                className={`mode-button ${mode === 'receiver' ? 'active' : ''}`}
+                                onClick={() => handleModeSwitch('receiver')}
+                            >
+                                📻 RECEIVER
+                            </button>
+                        </div>
+
+                        <div className="status-bar terminal-text">
+                            <div>MODE: {mode.toUpperCase()}</div>
+                            <div>STATUS: {isPossessed ? '⚠ CORRUPTED' : '✓ OPERATIONAL'}</div>
+                            <div>DIFFICULTY: {difficulty.toUpperCase()}</div>
+                            <div>AUDIO: {soundEnabled ? '🔊 ON' : '🔇 OFF'}</div>
+                        </div>
+
+                        <div className="controls-section">
+                            <span className="control-label terminal-text">ENCODING:</span>
+                            <select 
+                                className="retro-select" 
+                                value={mode === 'transmitter' ? encoding : receivedEncoding}
+                                onChange={(e) => mode === 'transmitter' ? 
+                                    setEncoding(e.target.value) : 
+                                    setReceivedEncoding(e.target.value)}
+                                disabled={mode === 'transmitter' ? transmitted : receivedMessage}
+                            >
+                                <option value="morse">MORSE CODE</option>
+                                <option value="binary">BINARY</option>
+                                <option value="color">COLOR CODE</option>
+                            </select>
+
+                            <span className="control-label terminal-text">DIFFICULTY:</span>
+                            <select 
+                                className="retro-select" 
+                                value={difficulty}
+                                onChange={(e) => setDifficulty(e.target.value)}
+                            >
+                                <option value="easy">EASY</option>
+                                <option value="normal">NORMAL</option>
+                                <option value="hard">HARD</option>
+                            </select>
+
+                            <button 
+                                className="retro-button" 
+                                onClick={() => setSoundEnabled(!soundEnabled)}
+                                style={{ padding: '5px 15px', fontSize: '18px' }}
+                            >
+                                {soundEnabled ? '🔊' : '🔇'}
+                            </button>
+                        </div>
+
+                        <div className="sanity-container">
+                            <div className="sanity-label terminal-text">
+                                SYSTEM INTEGRITY: {sanity}%
+                                {isPossessed && ` | RECOVERY IN: ${possessionTime}s`}
+                            </div>
+                            <div className="sanity-meter">
+                                <div 
+                                    className={sanity <= 20 ? 'meter-bar critical' : 'meter-bar'}
+                                    style={{ width: `${sanity}%` }}
+                                />
+                            </div>
+                        </div>
+
+                        {mode === 'transmitter' && (
+                            <div className="section">
+                                <div className="section-title terminal-text">
+                                    ▶ TRANSMISSION PROTOCOL
+                                </div>
+
+                                <div className="input-section">
+                                    <label className="input-label terminal-text">
+                                        ENTER MESSAGE TO TRANSMIT:
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className="message-input terminal-text"
+                                        value={message}
+                                        onChange={(e) => setMessage(e.target.value.toUpperCase())}
+                                        maxLength={50}
+                                        placeholder="TYPE MESSAGE HERE..."
+                                        disabled={transmitted}
+                                    />
+                                    <div style={{ marginTop: '8px', fontSize: '16px' }}>
+                                        {message.length}/50 CHARACTERS
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <button 
+                                        className="retro-button terminal-text primary"
+                                        onClick={handleTransmit}
+                                        disabled={!message.trim() || transmitted}
+                                    >
+                                        ⚡ TRANSMIT
+                                    </button>
+                                    <button 
+                                        className="retro-button terminal-text"
+                                        onClick={handleReset}
+                                    >
+                                        ↻ RESET
+                                    </button>
+                                    {isPossessed && (
+                                        <button 
+                                            className="retro-button terminal-text danger"
+                                            onClick={recover}
+                                        >
+                                            🛡 EMERGENCY RESTORE
+                                        </button>
+                                    )}
+                                </div>
+
+                                {transmitted && transmissionCode && (
+                                    <div style={{ marginTop: '15px' }}>
+                                        <div className="input-label terminal-text">
+                                            TRANSMISSION CODE (Share with receiver):
+                                        </div>
+                                        <div className="code-display">
+                                            {transmissionCode}
+                                        </div>
+                                        <div className="info-box">
+                                            💡 Share this code with the receiver to allow them to decode your message!
+                                        </div>
+                                    </div>
+                                )}
+
+                                {transmitted && (
+                                    <div className="signal-display">
+                                        <div className="signal-title terminal-text">
+                                            ═══ {encoding.toUpperCase()} TRANSMISSION ═══
+                                        </div>
+                                        
+                                        {encoding === 'morse' && (
+                                            <div className="morse-display">
+                                                {encodedData.split(' ').map((symbol, index) => {
+                                                    if (symbol === '/') {
+                                                        return <div key={index} className="morse-light space" />;
+                                                    }
+                                                    if (symbol === '.') {
+                                                        return (
+                                                            <div 
+                                                                key={index} 
+                                                                className={`morse-light ${index === activeIndex ? 'active' : ''}`}
+                                                            />
+                                                        );
+                                                    }
+                                                    if (symbol === '-') {
+                                                        return (
+                                                            <div 
+                                                                key={index} 
+                                                                className={`morse-light dash ${index === activeIndex ? 'active' : ''}`}
+                                                            />
+                                                        );
+                                                    }
+                                                    return null;
+                                                })}
+                                            </div>
+                                        )}
+
+                                        {encoding === 'binary' && (
+                                            <div className="binary-display">
+                                                {encodedData.split('').map((bit, index) => (
+                                                    <div 
+                                                        key={index} 
+                                                        className={`binary-cell ${bit === '1' ? 'one' : ''} ${index === activeIndex ? 'active' : ''}`}
+                                                    >
+                                                        {bit}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {encoding === 'color' && (
+                                            <div className="color-display">
+                                                {Array.isArray(encodedData) && encodedData.map((color, index) => (
+                                                    <div 
+                                                        key={index} 
+                                                        className="color-block"
+                                                        style={{ 
+                                                            backgroundColor: color,
+                                                            boxShadow: index === activeIndex ? `0 0 20px ${color}` : 'none',
+                                                            transition: 'box-shadow 0.3s'
+                                                        }}
+                                                        title={Object.keys(COLOR_MAP).find(key => COLOR_MAP[key] === color) || '?'}
+                                                    />
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {encoding === 'morse' && (
+                                            <div className="morse-legend terminal-text">
+                                                <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>
+                                                    MORSE CODE REFERENCE:
+                                                </div>
+                                                <div className="legend-grid">
+                                                    {Object.entries(MORSE_CODE).slice(0, 26).map(([char, code]) => (
+                                                        <div key={char}>
+                                                            {char}: {code}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {encoding === 'color' && (
+                                            <div className="morse-legend terminal-text">
+                                                <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>
+                                                    COLOR CODE REFERENCE:
+                                                </div>
+                                                <div className="legend-grid">
+                                                    {Object.entries(COLOR_MAP).slice(0, 26).map(([char, color]) => (
+                                                        <div key={char} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                                            <div style={{ 
+                                                                width: '15px', 
+                                                                height: '15px', 
+                                                                backgroundColor: color,
+                                                                border: '1px solid #333'
+                                                            }} />
+                                                            {char}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {mode === 'receiver' && (
+                            <div className="section">
+                                <div className="section-title terminal-text">
+                                    ▶ RECEPTION & DECODING PROTOCOL
+                                </div>
+
+                                <div className="input-section">
+                                    <label className="input-label terminal-text">
+                                        ENTER TRANSMISSION CODE:
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className="message-input terminal-text"
+                                        value={receivedCode}
+                                        onChange={(e) => setReceivedCode(e.target.value.toUpperCase())}
+                                        maxLength={6}
+                                        placeholder="ENTER 6-DIGIT CODE..."
+                                        disabled={receivedMessage}
+                                    />
+                                </div>
+
+                                <div>
+                                    <button 
+                                        className="retro-button terminal-text primary"
+                                        onClick={handleReceive}
+                                        disabled={receivedCode.length !== 6 || receivedMessage}
+                                    >
+                                        📡 RECEIVE TRANSMISSION
+                                    </button>
+                                    <button 
+                                        className="retro-button terminal-text"
+                                        onClick={handleResetReceiver}
+                                    >
+                                        ↻ RESET
+                                    </button>
+                                </div>
+
+                                {receivedMessage && (
+                                    <>
+                                        <div className="info-box" style={{ marginTop: '15px' }}>
+                                            📡 TRANSMISSION RECEIVED! Decode the signal pattern below to recover the original message.
+                                        </div>
+
+                                        <div className="signal-display">
+                                            <div className="signal-title terminal-text">
+                                                ═══ RECEIVED {receivedEncoding.toUpperCase()} SIGNAL ═══
+                                            </div>
+                                            
+                                            {receivedEncoding === 'morse' && (
+                                                <div className="morse-display">
+                                                    {encodedData.split(' ').map((symbol, index) => {
+                                                        if (symbol === '/') {
+                                                            return <div key={index} className="morse-light space" />;
+                                                        }
+                                                        if (symbol === '.') {
+                                                            return <div key={index} className="morse-light" />;
+                                                        }
+                                                        if (symbol === '-') {
+                                                            return <div key={index} className="morse-light dash" />;
+                                                        }
+                                                        return null;
+                                                    })}
+                                                </div>
+                                            )}
+
+                                            {receivedEncoding === 'binary' && (
+                                                <div className="binary-display">
+                                                    {encodedData.split('').map((bit, index) => (
+                                                        <div 
+                                                            key={index} 
+                                                            className={`binary-cell ${bit === '1' ? 'one' : ''}`}
+                                                        >
+                                                            {bit}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {receivedEncoding === 'color' && (
+                                                <div className="color-display">
+                                                    {Array.isArray(encodedData) && encodedData.map((color, index) => (
+                                                        <div 
+                                                            key={index} 
+                                                            className="color-block"
+                                                            style={{ 
+                                                                backgroundColor: color,
+                                                                transition: 'all 0.3s'
+                                                            }}
+                                                            title={Object.keys(COLOR_MAP).find(key => COLOR_MAP[key] === color) || '?'}
+                                                        />
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {receivedEncoding === 'morse' && (
+                                                <div className="morse-legend terminal-text">
+                                                    <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>
+                                                        MORSE CODE REFERENCE:
+                                                    </div>
+                                                    <div className="legend-grid">
+                                                        {Object.entries(MORSE_CODE).slice(0, 26).map(([char, code]) => (
+                                                            <div key={char}>
+                                                                {char}: {code}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {receivedEncoding === 'color' && (
+                                                <div className="morse-legend terminal-text">
+                                                    <div style={{ marginBottom: '8px', fontWeight: 'bold' }}>
+                                                        COLOR CODE REFERENCE:
+                                                    </div>
+                                                    <div className="legend-grid">
+                                                        {Object.entries(COLOR_MAP).slice(0, 26).map(([char, color]) => (
+                                                            <div key={char} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                                                <div style={{ 
+                                                                    width: '15px', 
+                                                                    height: '15px', 
+                                                                    backgroundColor: color,
+                                                                    border: '1px solid #333'
+                                                                }} />
+                                                                {char}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="decoder-section">
+                                            <label className="input-label terminal-text">
+                                                ENTER DECODED MESSAGE:
+                                            </label>
+                                            <input
+                                                type="text"
+                                                className="decode-input terminal-text"
+                                                value={decodedInput}
+                                                onChange={(e) => setDecodedInput(e.target.value.toUpperCase())}
+                                                placeholder="TYPE YOUR DECODED MESSAGE..."
+                                            />
+                                            <button 
+                                                className="retro-button terminal-text"
+                                                onClick={handleDecode}
+                                                disabled={!decodedInput.trim()}
+                                            >
+                                                🔍 VERIFY DECODE
+                                            </button>
+
+                                            {decodeResult && (
+                                                <div className={`decode-result ${decodeResult}`}>
+                                                    {decodeResult === 'correct' ? (
+                                                        <>
+                                                            ✓ DECODE SUCCESSFUL!<br/>
+                                                            MESSAGE: {receivedMessage}
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            ✗ DECODE FAILED<br/>
+                                                            Try again. Your answer: {decodedInput}
+                                                        </>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        <div className="stats-panel terminal-text">
+                            <div style={{ fontWeight: 'bold', marginBottom: '8px' }}>
+                                ═══ MISSION STATISTICS ═══
+                            </div>
+                            <div className="stats-grid">
+                                <div>TRANSMISSIONS: {stats.transmitted}</div>
+                                <div>SUCCESSFUL: {stats.successful}</div>
+                                <div>CORRUPTED: {stats.corrupted}</div>
+                                <div>RECOVERIES: {stats.recoveries}</div>
+                                <div>DECODED: {stats.decoded}</div>
+                                <div>DECODE RATE: {stats.decodeAttempts > 0 ? 
+                                    Math.round((stats.decoded / stats.decodeAttempts) * 100) : 0}%
+                                </div>
+                            </div>
+                        </div>
+
+                        {messageHistory.length > 0 && mode === 'transmitter' && (
+                            <div className="history-section terminal-text">
+                                <div className="history-title">
+                                    ═══ TRANSMISSION LOG ═══
+                                </div>
+                                {messageHistory.map((entry, index) => (
+                                    <div 
+                                        key={index} 
+                                        className={`history-entry ${entry.corrupted ? 'corrupted' : ''}`}
+                                    >
+                                        [{entry.time}] CODE:{entry.code} | {entry.encoding.toUpperCase()}: {entry.message} 
+                                        {entry.corrupted ? ' ⚠' : ' ✓'}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="footer terminal-text">
+                            <div>READY_<span className="cursor-blink">█</span></div>
+                            <div style={{ fontSize: '14px', marginTop: '5px' }}>
+                                {isPossessed ? 
+                                    `⚠ RECOVERY: Konami Code | Hidden Pixel | Emergency Button` : 
+                                    `${mode.toUpperCase()} MODE | SYSTEM OPERATIONAL`}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
